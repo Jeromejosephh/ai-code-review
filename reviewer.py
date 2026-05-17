@@ -1,6 +1,7 @@
 import ast
 import anthropic
 from dotenv import load_dotenv
+from knowledge_base import retrieve_relevant_practices
 
 load_dotenv()
 
@@ -20,6 +21,8 @@ def lint_code(code: str) -> list:
 def review_code(code: str) -> str:
     lint_issues = lint_code(code)
     lint_summary = "\n".join(lint_issues) if lint_issues else "No lint issues found"
+    retrieved = retrieve_relevant_practices(code)
+    rag_context = "\n".join(f"- {p}" for p in retrieved)
 
     client = anthropic.Anthropic()
     prompt = f"""You are a code reviewer. Review the following Python code and provide feedback on:
@@ -27,6 +30,9 @@ def review_code(code: str) -> str:
 2. Code quality and readability
 3. Security concerns
 4. Suggestions for improvement
+
+Relevant best practices to consider:
+{rag_context}
 
 Linter output:
 {lint_summary}
@@ -37,7 +43,7 @@ Code to review:
 Provide concise, actionable feedback."""
 
     message = client.messages.create(
-        model="claude-sonnet-4-5",
+        model="claude-sonnet-4-6",
         max_tokens=500,
         messages=[{"role": "user", "content": prompt}]
     )
@@ -54,5 +60,8 @@ def get_user(users, id):
     print("=== Lint Issues ===")
     for issue in lint_code(sample):
         print(issue)
-    print("\n=== AI Review ===")
+    print("\n=== Retrieved Best Practices ===")
+    for p in retrieve_relevant_practices(sample):
+        print(f"- {p}")
+    print("\n=== Review ===")
     print(review_code(sample))
