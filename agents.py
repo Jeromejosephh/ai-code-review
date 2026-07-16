@@ -87,4 +87,4 @@ def get_user(db, user_id):
     return users
 """
     result = orchestrator(sample)
-    print(json.dumps(result, indent=2))
+    print(json.dumps(result, indent=2))# testing github actions automation
