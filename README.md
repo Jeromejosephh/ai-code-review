@@ -6,6 +6,8 @@
 
 A multi-agent code review system that runs on every pull request. Three specialist agents (security, performance, style) review the diff in parallel, each grounded in practices retrieved from a knowledge base, and the results are posted back to GitHub as **inline comments on the exact lines** plus a summary report.
 
+**Live demo:** [PR #4](https://github.com/Jeromejosephh/ai-code-review/pull/4), a pull request with deliberate issues and the review it received.
+
 ---
 
 ## How It Works
