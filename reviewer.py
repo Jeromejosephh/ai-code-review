@@ -1,26 +1,13 @@
-import ast
 import anthropic
 from dotenv import load_dotenv
 from knowledge_base import retrieve_relevant_practices
+from linter import lint_code
 
 load_dotenv()
 
-def lint_code(code: str) -> list:
-    issues = []
-    try:
-        tree = ast.parse(code)
-    except SyntaxError as e:
-        issues.append(f"Syntax error: {e}")
-        return issues
-    for node in ast.walk(tree):
-        if isinstance(node, ast.FunctionDef):
-            if not ast.get_docstring(node):
-                issues.append(f"Function '{node.name}' is missing a docstring")
-    return issues
-
 def review_code(code: str) -> str:
     lint_issues = lint_code(code)
-    lint_summary = "\n".join(lint_issues) if lint_issues else "No lint issues found"
+    lint_summary = "\n".join(f"Line {i['line']}: {i['message']}" for i in lint_issues) if lint_issues else "No lint issues found"
     retrieved = retrieve_relevant_practices(code)
     rag_context = "\n".join(f"- {p}" for p in retrieved)
 
@@ -59,7 +46,7 @@ def get_user(users, id):
 """
     print("=== Lint Issues ===")
     for issue in lint_code(sample):
-        print(issue)
+        print(f"Line {issue['line']}: {issue['message']}")
     print("\n=== Retrieved Best Practices ===")
     for p in retrieve_relevant_practices(sample):
         print(f"- {p}")
