@@ -51,7 +51,7 @@ def run_evaluation():
         issues = lint_code(code)
         if issues:
             for issue in issues:
-                print(f"  {issue}")
+                print(f"  Line {issue['line']}: {issue['message']}")
         else:
             print("  No issues found")
 

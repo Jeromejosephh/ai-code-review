@@ -1,57 +1,24 @@
+"""Entry point for the GitHub Action."""
+import logging
 import os
-from github import Github, Auth
-from synthesiser import review
-from dotenv import load_dotenv
+import sys
 
-load_dotenv()
-
-def get_pr_diff(repo_name: str, pr_number: int) -> str:
-    g = Github(auth=Auth.Token(os.getenv("GITHUB_TOKEN")))
-    repo = g.get_repo(repo_name)
-    pr = repo.get_pull(pr_number)
-    
-    diff_content = []
-    for file in pr.get_files():
-        if file.filename.endswith(('.py', '.js', '.ts', '.jsx', '.tsx')):
-            if file.patch:
-                diff_content.append(f"File: {file.filename}\n{file.patch}")
-    
-    return "\n\n".join(diff_content)
+from github_review import review_pr
 
 
-def post_review_comment(repo_name: str, pr_number: int, report: str):
-    g = Github(auth=Auth.Token(os.getenv("GITHUB_TOKEN")))
-    repo = g.get_repo(repo_name)
-    pr = repo.get_pull(pr_number)
-    
-    comment = f"""## AI Code Review
-
-{report}
-
----
-*Reviewed by multi-agent code review system*"""
-    
-    pr.create_issue_comment(comment)
-    print(f"Review posted to PR #{pr_number}")
-
-
-def main():
-    repo_name = os.getenv("REPO_NAME")
-    pr_number = int(os.getenv("PR_NUMBER"))
-    
-    print(f"Reviewing PR #{pr_number} in {repo_name}")
-    
-    diff = get_pr_diff(repo_name, pr_number)
-    
-    if not diff:
-        print("No reviewable code changes found")
-        return
-    
-    print("Running multi-agent review...")
-    report = review(diff)
-    
-    post_review_comment(repo_name, pr_number, report)
+def read_config() -> tuple:
+    """Read and validate the PR details passed in by the workflow."""
+    repo_name = os.getenv("REPO_NAME", "").strip()
+    pr_number = os.getenv("PR_NUMBER", "").strip()
+    if "/" not in repo_name:
+        sys.exit("REPO_NAME must be set as owner/repo")
+    if not pr_number.isdigit() or int(pr_number) < 1:
+        sys.exit("PR_NUMBER must be a positive integer")
+    if not os.getenv("GITHUB_TOKEN") or not os.getenv("ANTHROPIC_API_KEY"):
+        sys.exit("GITHUB_TOKEN and ANTHROPIC_API_KEY must be set")
+    return repo_name, int(pr_number)
 
 
 if __name__ == "__main__":
-    main()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    review_pr(*read_config())
